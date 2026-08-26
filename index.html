@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TrustLine Express — Demo Tracker</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Arial,Helvetica,sans-serif;background:#f4f7fb;color:#172033}
+header{background:#101828;color:#fff;padding:18px 6%;display:flex;justify-content:space-between;align-items:center;gap:14px}
+.brand{font-size:21px;font-weight:900}.badge{font-size:11px;background:#fdb022;color:#101828;padding:7px 10px;border-radius:999px;font-weight:900}
+main{max-width:900px;margin:auto;padding:34px 18px}.hero{text-align:center;padding:20px 0 30px}.hero h1{font-size:40px;margin:0 0 8px}.muted{color:#667085}
+.card{background:#fff;border:1px solid #e4e7ec;border-radius:18px;padding:26px;box-shadow:0 8px 28px #0000000b;margin-bottom:22px}
+.search{display:flex;max-width:680px;margin:24px auto}.search input{flex:1;padding:15px;border:1px solid #d0d5dd;border-radius:10px 0 0 10px;font-size:16px}.search button,.primary{padding:14px 20px;border:0;background:#2563eb;color:#fff;font-weight:800;cursor:pointer;border-radius:10px}.search button{border-radius:0 10px 10px 0}
+.hidden{display:none}.row{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:18px}.box{background:#f8fafc;padding:16px;border-radius:12px}.label{font-size:11px;color:#667085;text-transform:uppercase;font-weight:800}.status{font-size:24px;font-weight:900;color:#b54708;margin:14px 0}
+.timeline{border-left:3px solid #dbeafe;margin:24px 0 4px;padding-left:20px}.step{margin:18px 0}.step b{display:block}.step span{color:#667085;font-size:13px}
+form{display:grid;gap:14px}label{font-weight:700;font-size:14px}label input,label select{display:block;width:100%;margin-top:6px;padding:12px;border:1px solid #d0d5dd;border-radius:9px;font-size:15px}
+.success{margin-top:16px;padding:15px;background:#ecfdf3;border-radius:10px;color:#067647;word-break:break-word}.copy{margin-top:10px;background:#067647;color:#fff;border:0;border-radius:8px;padding:10px 14px;font-weight:800}
+@media(max-width:650px){header{align-items:flex-start;flex-direction:column}.row{grid-template-columns:1fr}.hero h1{font-size:30px}.search{flex-direction:column}.search input,.search button{border-radius:10px;margin:4px 0}}
+</style>
+</head>
+<body>
+<header><div class="brand">TrustLine Express</div><span class="badge">DELIVERY INFORMATION</span></header>
+<main>
+<section class="hero">
+<h1>Track Your Shipment</h1>
+<p class="muted">Enter a tracking number to view shipment information.</p>
+<div class="search"><input id="lookup" placeholder="TLE-847291"><button onclick="track()">Track Shipment</button></div>
+</section>
+
+<section class="card">
+<h2>Create / Edit Demo Shipment</h2>
+<p class="muted">Enter the information and generate a shareable demo tracking link.</p>
+<form id="form">
+<label>Tracking number<input id="tracking" value="TLE-847291" required></label>
+<label>Sender / Giver<input id="sender" value="Demo Company"></label>
+<label>Sender location<input id="senderLocation" value="Sample Address"></label>
+<label>Receiver<input id="receiver" value="Sample Customer"></label>
+<label>Receiver location<input id="receiverLocation" value="Sample Address"></label>
+<label>Product / Goods<input id="goods" value="Sample Product"></label>
+<label>Weight<input id="weight" value="1 kg"></label>
+<label>Status<select id="status"><option>Pending</option><option>In Transit</option><option>Out for Delivery</option><option>Delivered</option></select></label>
+<label>Estimated delivery<input id="eta" value="Demo date"></label>
+<button class="primary" type="submit">Save & Generate Tracking Link</button>
+</form>
+<div id="saved" class="success hidden">
+<b>Tracking link generated:</b><br><a id="share" target="_blank"></a><br>
+<button class="copy" onclick="copyLink()">Copy Link</button>
+</div>
+</section>
+
+<section id="result" class="card hidden"></section>
+</main>
+
+<script>
+const KEY="trustlineExpressDemo";
+const ids=["tracking","sender","senderLocation","receiver","receiverLocation","goods","weight","status","eta"];
+const fallback={tracking:"TLE-847291",sender:"Demo Company",senderLocation:"Sample Address",receiver:"Sample Customer",receiverLocation:"Sample Address",goods:"Sample Product",weight:"1 kg",status:"Pending",eta:"Demo date"};
+const $=id=>document.getElementById(id);
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]))}
+function getData(){try{return JSON.parse(localStorage.getItem(KEY))||fallback}catch(e){return fallback}}
+$("form").addEventListener("submit",e=>{
+ e.preventDefault();const d={};ids.forEach(id=>d[id]=$(id).value);localStorage.setItem(KEY,JSON.stringify(d));
+ const u=new URL(location.href);u.searchParams.set("tracking",d.tracking);
+ $("share").href=u.href;$("share").textContent=u.href;$("saved").classList.remove("hidden");$("lookup").value=d.tracking;render(d);
+});
+function copyLink(){navigator.clipboard.writeText($("share").href).then(()=>alert("Tracking link copied!"))}
+function render(d){
+ $("result").className="card";
+ $("result").innerHTML=`<span class="badge">DELIVERY DETAILS</span>
+ <h2>Shipment ${esc(d.tracking)}</h2><div class="status">● ${esc(d.status)}</div>
+ <p>Estimated delivery: <b>${esc(d.eta)}</b></p>
+ <div class="row"><div class="box"><div class="label">Sender / Giver</div><b>${esc(d.sender)}</b><br>${esc(d.senderLocation)}</div>
+ <div class="box"><div class="label">Receiver</div><b>${esc(d.receiver)}</b><br>${esc(d.receiverLocation)}</div></div>
+ <div class="box" style="margin-top:16px"><div class="label">Package</div><b>${esc(d.goods)}</b><br>Weight: ${esc(d.weight)}</div>
+ <div class="timeline">
+ <div class="step"><b>Pending</b><span>Shipment information received.</span></div>
+ <div class="step"><b>In Transit</b><span>Status awaiting update.</span></div>
+ <div class="step"><b>Out for Delivery</b><span>Status awaiting update.</span></div>
+ <div class="step"><b>Delivered</b><span>Status awaiting update.</span></div>
+ </div>`;
+}
+function track(){
+ const q=$("lookup").value.trim(),d=getData();
+ if(q&&q!==d.tracking){$("result").className="card";$("result").innerHTML="<h2>Tracking number not found</h2><p>Please check the demo tracking number.</p>";return}
+ render(d);
+}
+const t=new URLSearchParams(location.search).get("tracking");
+if(t){$("lookup").value=t;track()}
+</script>
+</body>
+</html>
